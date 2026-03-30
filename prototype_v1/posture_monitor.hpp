@@ -16,10 +16,9 @@ extern Quaternion Q_baseline;
 // Reset incremental calibration state (call before collecting samples)
 void calibrateReset();
 
-// One non-blocking step: drains DRDY-driven updates via the main loop and
-// records one averaged sample when both IMUs have produced a reading for this
-// step. Returns true when CALIBRATION_SAMPLES have been collected and
-// Q_baseline is written.
+// One non-blocking step: consumes upper/lower DRDY flags (must not be preceded
+// by processIMUInterrupts() in the same loop — see app_fsm). Returns true when
+// CALIBRATION_SAMPLES have been collected and Q_baseline is written.
 bool calibrateTick();
 
 // Current spine-bend deviation from Q_baseline (degrees).

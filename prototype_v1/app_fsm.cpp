@@ -93,7 +93,14 @@ void postureAppSetup() {
 
 // =============================================================================
 void postureAppLoop() {
-  processIMUInterrupts();
+  // While collecting calibration samples, calibrateTick() must read DRDY flags
+  // and call readAndUpdateIMU() itself. If we ran processIMUInterrupts() here first,
+  // flags would already be cleared and calibrateTick() would starve.
+  const bool calibCollecting =
+      (g_state == STATE_CALIBRATION && g_calibSub == CalibSub::Collecting);
+  if (!calibCollecting) {
+    processIMUInterrupts();
+  }
 
   if (g_state != g_prevState) {
     onStateEnter(g_state);

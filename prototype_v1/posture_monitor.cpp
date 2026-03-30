@@ -32,6 +32,10 @@ void calibrateReset() {
 }
 
 // =============================================================================
+// Paired samples: accumulate one Q_rel only after both IMUs have had a DRDY
+// read in this step (possibly split across loop iterations). Caller must not
+// invoke processIMUInterrupts() before this in the same loop iteration.
+// =============================================================================
 bool calibrateTick() {
   if (g_calib.samplesCollected >= CALIBRATION_SAMPLES) {
     return true;

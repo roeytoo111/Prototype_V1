@@ -54,6 +54,12 @@ constexpr float         LOWER_LIMIT_DEG    = 12.0f;  // Deviation → recover to
 constexpr int CALIBRATION_SAMPLES = 100;
 
 // -----------------------------------------
+//  Timing & debouncing (non-blocking FSM)
+// -----------------------------------------
+constexpr unsigned long INIT_RETRY_MS      = 2000;  // I2C re-probe interval if sensors missing
+constexpr unsigned long BUTTON_DEBOUNCE_MS   = 50;   // Mechanical button settle time
+
+// -----------------------------------------
 //  Madgwick Filter Tuning
 // -----------------------------------------
 constexpr float MADGWICK_BETA = 0.1f;  // Convergence vs. noise trade-off

@@ -6,7 +6,7 @@ This project is a high-fidelity posture monitoring system designed for real-time
 
 ## System Architecture
 
-The software is built as a robust Finite State Machine (FSM) to handle initialization, smart calibration, and real-time monitoring.
+The software uses a **non-blocking** finite state machine (FSM) in `app_fsm` so `loop()` never stalls on calibration or violation handling. Initialization retries I2C probing on a timer if sensors are missing; calibration collects baseline samples incrementally (`calibrateTick()`).
 
 ### 1\. Sensor Fusion & Orientation
 
@@ -16,8 +16,8 @@ The software is built as a robust Finite State Machine (FSM) to handle initializ
 
 ### 2\. Finite State Machine (FSM)
 
-  * **STATE\_INIT**: Verifies I2C communication with both sensors.
-  * **STATE\_CALIBRATION**: Captures a "good posture" baseline by averaging 100 relative quaternion snapshots while the user stands straight.
+  * **STATE\_INIT**: Probes I2C until both MPU6050s respond (retries every `INIT_RETRY_MS` if needed).
+  * **STATE\_CALIBRATION**: Waits for a debounced button press, then averages 100 relative quaternion snapshots (non-blocking ticks) while the user holds good posture, then waits for button release.
   * **STATE\_GOOD\_POSTURE**: The default monitoring state where current deviation is calculated.
   * **STATE\_WARNING**: Triggered when deviation exceeds **15.0°**. Includes a **10-second** debounce timer to prevent false positives from brief movements.
   * **STATE\_VIOLATION**: A logging state entered when poor posture is sustained beyond the duration limit.
@@ -47,7 +47,8 @@ The prototype utilizes an **ESP32-S3** development board. The two MPU6050 sensor
   * **`quaternion.cpp/hpp`**: Portable library for Hamilton products, conjugates, and normalization.
   * **`madgwick_filter.cpp/hpp`**: Implementation of the 6-DOF gradient-descent AHRS algorithm.
   * **`posture_monitor.cpp/hpp`**: High-level logic for averaging calibration samples and calculating angular deviation in degrees.
-  * **`prototype_v1.ino`**: The main entry point managing the FSM transitions and hardware setup.
+  * **`app_fsm.cpp/hpp`**: Non-blocking application FSM (init retry, calibration phases, monitoring).
+  * **`prototype_v1.ino`**: Thin entry point — calls `postureAppSetup()` / `postureAppLoop()`.
 
 -----
 
@@ -55,4 +56,4 @@ The prototype utilizes an **ESP32-S3** development board. The two MPU6050 sensor
 
 1.  **Wiring**: Follow the provided diagram. Ensure the "Lower" MPU6050 has its `AD0` pin connected to **3.3V** to set its I2C address to `0x69`.
 2.  **Calibration**: On startup, wait for the Serial Monitor prompt. Stand in your ideal "Good Posture" and press the button on GPIO 6.
-3.  **Monitoring**: The system will output the deviation angle. If you lean further than **15°** for more than **10 seconds**, a violation event is logged.
+3.  **Monitoring**: The system evaluates deviation each loop; when the angle exceeds **15°**, a warning timer starts. If it stays above the recovery band for **10 seconds**, a violation is logged. Correcting below **12°** clears the warning or violation.

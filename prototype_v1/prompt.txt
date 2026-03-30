@@ -1,0 +1,31 @@
+Act as an expert Embedded C++ and firmware engineer. I am building a wearable posture monitoring system using an ESP32-S3 and two MPU6050 sensors (Upper IMU at 0x68, Lower IMU at 0x69) on the same I2C bus (SDA=8, SCL=9). 
+
+I have provided a working skeleton of the Firmware based on a Finite State Machine (FSM). I need you to complete the implementation by replacing the `TODO` comments with the actual working code. 
+
+Please strictly follow these architectural and mathematical requirements:
+
+1. Madgwick Filter Integration:
+- Implement or include a standard Madgwick filter algorithm.
+- You must track the orientation of both the Upper and Lower IMUs independently.
+- The filter must output two separate Quaternions: `Q_upper` and `Q_lower`.
+
+2. Interrupt-Driven Data Reading:
+- Configure the MPU6050 sensors to generate a Data Ready (DRDY) interrupt.
+- Attach hardware interrupts to `INT_UPPER` (Pin 4) and `INT_LOWER` (Pin 5).
+- The Madgwick filter relies on a stable delta time (dt). Only read from the sensors and update the Madgwick filter when new data is ready. Do NOT use blocking delays for data polling in the main loop.
+
+3. Quaternion Math & Helpers:
+- Implement a `struct Quaternion { float w, x, y, z; };`
+- Implement helper functions for Quaternion multiplication (`quatMultiply`) and Conjugate/Inverse (`quatConjugate`). Do NOT use Euler angles for mathematical comparisons.
+
+4. Calibration Logic (STATE_CALIBRATION):
+- When the button is pressed, collect exactly 100 valid samples from both IMUs.
+- For each sample, calculate the relative quaternion: `Q_rel = quatMultiply(quatConjugate(Q_lower), Q_upper)`.
+- Average these 100 relative quaternions, NORMALIZE the result, and store it in a global variable called `Q_baseline`.
+
+5. Deviation Calculation (STATE_GOOD_POSTURE / WARNING / VIOLATION):
+- In these states, continuously calculate the current relative orientation: `Q_current_rel = quatMultiply(quatConjugate(Q_lower), Q_upper)`.
+- Calculate the deviation from the baseline: `Delta_Q = quatMultiply(quatConjugate(Q_baseline), Q_current_rel)`.
+- Extract the deviation angle in degrees: `currentDeviationAngle = 2.0 * acos(fabs(Delta_Q.w)) * (180.0 / PI)`.
+
+Please output the complete, merged, and heavily commented C++ code. Ensure that my original FSM logic, state definitions, and variables (like `warningTimerStart`, `UPPER_LIMIT_DEG`) remain intact.
